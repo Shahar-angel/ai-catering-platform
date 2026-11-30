@@ -7,7 +7,6 @@ COPY backend/pyproject.toml backend/uv.lock backend/
 RUN cd backend && uv sync --frozen --no-dev
 
 COPY backend backend
-COPY frontend frontend
 
 WORKDIR /srv/backend
 ENV PATH="/srv/backend/.venv/bin:$PATH"

@@ -1,0 +1,18 @@
+# Serves the static frontend and forwards API calls to the private backend service (same origin, no CORS).
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	encode zstd gzip
+	root * {$SITE_ROOT:/srv}
+
+	@backend path /api /api/* /health
+	handle @backend {
+		reverse_proxy {$BACKEND_URL}
+	}
+	handle {
+		file_server
+	}
+}
