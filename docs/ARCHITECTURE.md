@@ -9,8 +9,11 @@ Status: **Draft v0.1** · Phase 0 deliverable
        HTML + CSS + vanilla JS (fetch → REST)
                        │
                        ▼
+   Caddy (Railway `frontend`): static files, proxies /api/* and /health
+                       │ private network
+                       ▼
 ┌──────────────────────────────────────────────┐
-│ FastAPI application (one Railway service)    │
+│ FastAPI application (Railway `backend`)      │
 │                                              │
 │  api/          HTTP routers, auth deps       │
 │   │                                          │
@@ -26,7 +29,7 @@ Status: **Draft v0.1** · Phase 0 deliverable
 │  schemas/      Pydantic request/response/tool│
 │  core/         config, logging, security     │
 │                                              │
-│  static mount: /customer, /admin, /css, /js  │
+│  static mount: local development only        │
 └──────────────┬──────────────────┬────────────┘
                │                  │
                ▼                  ▼
@@ -38,8 +41,8 @@ Status: **Draft v0.1** · Phase 0 deliverable
 
 1. **Backend is authoritative.** Prices, quantities, order state, and availability are computed and stored by backend code. The frontend and the LLM only display or request.
 2. **The AI agent is a client of services, never of the database.** `agents/` may only call service functions exposed as typed tools. Every tool argument is validated by a Pydantic schema. Mutations go through the proposal → approval → execution workflow (`AI_AGENT_DESIGN.md`).
-3. **Layered, modular monolith.** `api → services → repositories → models`. Lower layers never import upper layers. Simple to deploy as one Railway service; can be split later if needed.
-4. **No frontend framework.** Plain HTML/CSS/JS modules served as static files by FastAPI (same origin → no CORS setup needed). **[CONFIRMED]**
+3. **Layered, modular monolith.** `api → services → repositories → models`. Lower layers never import upper layers. Deployed as one backend service behind a static frontend service (ADR 0005).
+4. **No frontend framework.** Plain HTML/CSS/JS modules served by FastAPI locally and by the Caddy `frontend` service on Railway, which proxies `/api/*` (same origin → no CORS setup needed). **[CONFIRMED]**
 5. **Configuration via environment variables** (`pydantic-settings`). No secrets in Git.
 
 ## 3. Components
@@ -76,11 +79,11 @@ Status: **Draft v0.1** · Phase 0 deliverable
 
 | Git branch | Railway environment | Supabase project | Deploys |
 |---|---|---|---|
-| `dev` | `development` | `ai-catering-dev` | Auto on push to `dev` (after Phase 6 approval) |
-| `main` | `production` | `ai-catering-prod` | Manual / explicit approval only |
+| `dev` | `dev` | `ai-catering-dev` | Auto on push to `dev`, after CI |
+| `main` | `production` | `ai-catering-prod` | Auto on merge to `main`, after CI (ADR 0005) |
 
 - Each Railway environment has its own variables (`APP_ENV`, `DATABASE_URL`, `SUPABASE_*`, LLM key).
-- Feature work → PR into `dev` → CI must pass → merge. Release → PR `dev` → `main` → CI → merge → manual production deploy.
+- Feature work → PR into `dev` → CI must pass → merge. Release → PR `dev` → `main` → CI → merge → automatic production deploy.
 
 ## 7. CI/CD
 

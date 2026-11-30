@@ -27,5 +27,7 @@ def public_config() -> dict[str, str]:
     }
 
 
-# Mounted last so API routes take precedence.
-app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+# Mounted last so API routes take precedence. Absent in the Railway backend image, where the
+# frontend service serves these files.
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

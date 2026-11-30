@@ -2,6 +2,8 @@
 
 Status: Accepted (Phase 0) · Date: 2026-10-29
 
+Deploy rule (manual production) superseded by ADR 0005.
+
 ## Decision
 - `main` = production (default branch). `dev` = integration.
 - Work → PR into `dev`; release → PR `dev` → `main`. CI (Ruff + pytest) must pass.

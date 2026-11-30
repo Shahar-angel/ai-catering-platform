@@ -27,7 +27,7 @@ CI (`.github/workflows/ci.yml`) runs `uv sync --frozen`, ruff check, ruff format
 
 ## Architecture
 
-**One FastAPI service serves both the API and the static frontend.** `backend/app/main.py` mounts `frontend/` at `/` with `StaticFiles(html=True)`. The mount must stay the **last** statement so API routes take precedence. Requests are same-origin, so no CORS is needed. The Dockerfile copies `backend/` and `frontend/` side by side, and `main.py` resolves `frontend/` relative to its own path. Deployment target is Railway (`railway.json`, healthcheck `/health`).
+**Locally, one FastAPI service serves both the API and the static frontend.** `backend/app/main.py` mounts `frontend/` at `/` with `StaticFiles(html=True)`. The mount must stay the **last** statement so API routes take precedence. Requests are same-origin, so no CORS is needed. `main.py` resolves `frontend/` relative to its own path and skips the mount when it is absent. On Railway there are two services (ADR-0005): `frontend` (`Dockerfile.frontend`, Caddy, proxies `/api/*` and `/health`) and a private `backend` (`Dockerfile`), configured in `.railway/railway.ts`.
 
 **Backend layering** (`backend/app/`): `api → services → repositories → models`, with `schemas/` (Pydantic DTOs and AI tool args), `agents/` (LLM orchestration) and `core/` (settings via `pydantic-settings`, `get_settings()` is `lru_cache`d). Lower layers never import upper ones. On `main` most of these packages are still empty scaffolds; see the phase plan in `docs/ARCHITECTURE.md`.
 
