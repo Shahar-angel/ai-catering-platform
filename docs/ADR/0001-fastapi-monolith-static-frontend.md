@@ -2,6 +2,8 @@
 
 Status: Accepted (Phase 0) · Date: 2026-10-29
 
+Hosting part superseded by ADR 0005.
+
 ## Context
 Mandated stack: Python 3.12+, FastAPI, plain HTML/CSS/JS, Railway. One business, modest traffic.
 

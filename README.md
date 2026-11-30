@@ -9,9 +9,9 @@ Ordering and management web app for a **single catering business**. Customers pl
 | Layer | Tech |
 |---|---|
 | Backend | Python 3.12+, FastAPI, Pydantic |
-| Frontend | Plain HTML, CSS, JavaScript (served by FastAPI), vendored supabase-js |
+| Frontend | Plain HTML, CSS, JavaScript (served by FastAPI locally, Caddy on Railway), vendored supabase-js |
 | Data | Supabase (Postgres, Auth, Storage, Realtime) |
-| Hosting | Railway (Dockerfile build) |
+| Hosting | Railway: `frontend` (Caddy) and `backend` (FastAPI) services, Dockerfile builds |
 | Quality | pytest, Ruff, GitHub Actions |
 
 ## Repository layout
@@ -22,8 +22,9 @@ frontend/       login/, customer/ and admin/ pages, css/, js/, assets/
 supabase/       CLI config, migrations/ and seed.sql (synthetic data)
 docs/           PRD, architecture, schema, API, AI agent, UX/UI, ADRs, open decisions
 .github/        CI workflow
-Dockerfile      Production image used by Railway
-railway.json    Railway build/deploy config (healthcheck /health)
+Dockerfile      Backend image used by Railway
+Dockerfile.frontend, Caddyfile   Frontend image: static files + /api proxy
+.railway/       Railway project config (railway.ts)
 .env.example    Environment variable template
 ```
 
@@ -76,16 +77,26 @@ uv run --env-file ../.env pytest tests/e2e
 | Branch | Purpose | Railway env | Supabase project |
 |---|---|---|---|
 | `main` | Production (default branch) | `production` | prod project |
-| `dev` | Integration | `development` | dev project |
+| `dev` | Integration | `dev` | dev project |
 
 - Feature work → PR into `dev` (CI must pass).
 - Release → PR `dev` → `main`.
-- Production deploys are manual and need explicit approval.
+- Railway deploys `dev` and `main` automatically after CI passes (ADR 0005). Merging to `main` deploys to production.
 - Each Railway environment holds its own variables from `.env.example`. **Never commit secrets.** The service-role key stays server-side.
 
 ## Railway / Supabase status
 
-Railway: configuration templates only (`railway.json`, `Dockerfile`, `.env.example`). No Railway project is connected yet. That is planned for Phase 6.
+Railway: project `ai-catering-platform`, environments `dev` and `production`, configured in `.railway/railway.ts` (ADR 0005). To change the configuration, edit that file and run, once per environment:
+
+```bash
+npm install --prefix .railway
+railway link --project ai-catering-platform --environment dev    # or production
+railway config plan                                              # review, then:
+railway config apply
+railway variable set SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... --service backend --environment dev
+```
+
+Do not set the Supabase service-role key on Railway: the app does not use it.
 
 Supabase: the dev project `ai-catering-dev` (organization `yumm.ai`, region `eu-central-1`) is live. There is no prod project yet.
 
